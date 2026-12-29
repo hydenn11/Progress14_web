@@ -66,18 +66,25 @@ export function getServerConfig() {
 export function getAiConfig() {
   const rawTimeout = Number(cleanEnvValue(process.env.AI_TIMEOUT_MS));
   const rawMaxTokens = Number(cleanEnvValue(process.env.AI_MAX_TOKENS));
+  const apiKey = cleanEnvValue(process.env.GROQ_API_KEY);
+  const customUrl = cleanEnvValue(process.env.AI_API_URL);
+  const customModel = cleanEnvValue(process.env.AI_MODEL);
+  const isGeminiKey = apiKey.startsWith('AIza');
 
   return {
-    apiKey: cleanEnvValue(process.env.GROQ_API_KEY),
+    apiKey,
     apiUrl:
-      cleanEnvValue(process.env.AI_API_URL) ||
-      'https://api.groq.com/openai/v1/chat/completions',
-    model: cleanEnvValue(process.env.AI_MODEL) || 'openai/gpt-oss-20b',
+      customUrl ||
+      (isGeminiKey
+        ? 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'
+        : 'https://api.groq.com/openai/v1/chat/completions'),
+    model:
+      customModel || (isGeminiKey ? 'gemini-2.5-flash' : 'openai/gpt-oss-20b'),
     timeoutMs:
       Number.isFinite(rawTimeout) && rawTimeout >= 1000 ? rawTimeout : 15_000,
     maxTokens:
       Number.isInteger(rawMaxTokens) && rawMaxTokens >= 100
         ? rawMaxTokens
-        : 900,
+        : 2048,
   };
 }

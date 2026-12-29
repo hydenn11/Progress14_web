@@ -38,15 +38,15 @@ export default function Lowongan({ jobs: propJobs = [], loadingJobs = false, job
 
   const debouncedSearch = useDebounce(search, 300);
 
-  useEffect(() => {
-    setVisibleCount(8);
-  }, [debouncedSearch, categoryFilter, locationFilter, typeFilter, activeTab]);
-
   const [activeTab, setActiveTab] = useState(() => {
     if (filterParam === 'saved') return 'saved';
     if (filterParam === 'applied') return 'applied';
     return 'all';
   });
+
+  useEffect(() => {
+    setVisibleCount(8);
+  }, [debouncedSearch, categoryFilter, locationFilter, typeFilter, activeTab]);
 
   useEffect(() => {
     if (filterParam === 'saved' || filterParam === 'applied') {

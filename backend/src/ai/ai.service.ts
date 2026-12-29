@@ -72,15 +72,15 @@ export class AiService {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
-    try {
-      const response = await fetch(apiUrl, {
+    const callModel = (targetModel: string) =>
+      fetch(apiUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${apiKey}`,
         },
         body: JSON.stringify({
-          model,
+          model: targetModel,
           temperature: 0.1,
           max_tokens: maxTokens,
           messages: [
@@ -90,6 +90,21 @@ export class AiService {
         }),
         signal: controller.signal,
       });
+
+    try {
+      let response = await callModel(model);
+
+      if (
+        !response.ok &&
+        [400, 404, 429, 503].includes(response.status) &&
+        apiUrl.includes('groq.com') &&
+        model !== 'llama-3.1-8b-instant'
+      ) {
+        this.logger.warn(
+          `Model utama ${model} gagal (${response.status}), mencoba fallback llama-3.1-8b-instant`,
+        );
+        response = await callModel('llama-3.1-8b-instant');
+      }
 
       if (!response.ok) {
         this.logger.warn(`Penyedia AI gagal dengan status HTTP ${response.status}`);
