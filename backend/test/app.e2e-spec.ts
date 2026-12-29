@@ -1,30 +1,85 @@
-import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
+import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
-import { AppModule } from './../src/app.module.js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppModule } from '../src/app.module.js';
+import { setupApp } from '../src/app.setup.js';
+import { PrismaService } from '../src/prisma/prisma.service.js';
 
-describe('AppController (e2e)', () => {
+describe('AppController & CORS (e2e)', () => {
   let app: INestApplication<App>;
+  const originalEnv = { ...process.env };
 
   beforeEach(async () => {
-    process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-only-e2e-jwt-secret';
+    process.env.JWT_SECRET = 'test-only-e2e-jwt-secret-32-chars';
+    process.env.NODE_ENV = 'production';
+    process.env.CORS_ORIGIN = 'https://ayokerja.vercel.app';
+
+    const prismaMock = {
+      $connect: vi.fn().mockResolvedValue(undefined),
+      $disconnect: vi.fn().mockResolvedValue(undefined),
+      $queryRaw: vi.fn().mockResolvedValue([{ '?column?': 1 }]),
+    };
+
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(PrismaService)
+      .useValue(prismaMock)
+      .compile();
 
     app = moduleFixture.createNestApplication();
+    setupApp(app);
     await app.init();
   });
 
-  it('/ (GET)', () => {
-    return request(app.getHttpServer())
+  afterEach(async () => {
+    await app.close();
+    process.env = { ...originalEnv };
+  });
+
+  it('GET / mengembalikan status 200', async () => {
+    await request(app.getHttpServer())
       .get('/')
       .expect(200)
       .expect('Hello World!');
   });
 
-  afterEach(async () => {
-    await app.close();
+  it('GET /health mengembalikan status ok dan info database', async () => {
+    const res = await request(app.getHttpServer()).get('/health').expect(200);
+    expect(res.body.status).toBe('ok');
+    expect(res.body.database).toBe('connected');
+  });
+
+  it('mengizinkan request CORS dari origin frontend yang terdaftar', async () => {
+    const preflight = await request(app.getHttpServer())
+      .options('/ai/parse-job')
+      .set('Origin', 'https://ayokerja.vercel.app')
+      .set('Access-Control-Request-Method', 'POST')
+      .set('Access-Control-Request-Headers', 'Content-Type, Authorization')
+      .expect(204);
+
+    expect(preflight.headers['access-control-allow-origin']).toBe(
+      'https://ayokerja.vercel.app',
+    );
+
+    const getRes = await request(app.getHttpServer())
+      .get('/health')
+      .set('Origin', 'https://ayokerja.vercel.app')
+      .expect(200);
+
+    expect(getRes.headers['access-control-allow-origin']).toBe(
+      'https://ayokerja.vercel.app',
+    );
+  });
+
+  it('menolak header CORS untuk origin yang tidak terdaftar', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/health')
+      .set('Origin', 'https://domain-lain.example.com')
+      .expect(200);
+
+    expect(res.headers['access-control-allow-origin']).toBeUndefined();
   });
 });

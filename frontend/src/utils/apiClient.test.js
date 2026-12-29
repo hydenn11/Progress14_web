@@ -4,7 +4,7 @@ import { resolveApiBaseUrl } from './apiClient.js';
 describe('resolveApiBaseUrl', () => {
   it('menggunakan VITE_API_URL dan menghapus garis miring berlebih di akhir URL', () => {
     const url = resolveApiBaseUrl({
-      VITE_API_URL: 'https://ayokerja-api.onrender.com/',
+      VITE_API_URL: '"https://ayokerja-api.onrender.com/"',
       PROD: true,
     });
     expect(url).toBe('https://ayokerja-api.onrender.com');

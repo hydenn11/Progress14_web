@@ -1,7 +1,8 @@
 const TOKEN_STORAGE_KEY = 'ayokerja_jwt_token';
 
 export function resolveApiBaseUrl(env = import.meta.env) {
-  const configuredUrl = (env?.VITE_API_URL || '').trim().replace(/\/$/, '');
+  const rawUrl = (env?.VITE_API_URL || '').trim().replace(/^['"]|['"]$/g, '').trim();
+  const configuredUrl = rawUrl.replace(/\/$/, '');
   if (configuredUrl) {
     return configuredUrl;
   }

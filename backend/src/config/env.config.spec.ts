@@ -13,14 +13,14 @@ describe('env.config', () => {
     process.env = { ...originalEnv };
   });
 
-  it('melempar error bila JWT_SECRET belum dikonfigurasi (tidak memakai fallback hard-coded)', () => {
+  it('melempar error bila JWT_SECRET belum diisi', () => {
     delete process.env.JWT_SECRET;
     expect(() => getJwtSecret()).toThrow(/JWT_SECRET/);
 
     process.env.JWT_SECRET = '   ';
     expect(() => getJwtSecret()).toThrow(/JWT_SECRET/);
 
-    process.env.JWT_SECRET = 'random-production-secret-32-chars';
+    process.env.JWT_SECRET = '"random-production-secret-32-chars"';
     expect(getJwtSecret()).toBe('random-production-secret-32-chars');
   });
 
@@ -32,13 +32,13 @@ describe('env.config', () => {
     expect(() => getJwtExpiresIn()).toThrow(/JWT_EXPIRES_IN/);
   });
 
-  it('mem-parsing daftar CORS_ORIGIN dan menolak wildcard terbuka di mode production bila kosong', () => {
+  it('mem-parsing daftar CORS_ORIGIN dan menolak wildcard terbuka di production kalau kosong', () => {
     process.env.NODE_ENV = 'production';
     delete process.env.CORS_ORIGIN;
     expect(getServerConfig().corsOrigins).toBe(false);
 
     process.env.CORS_ORIGIN =
-      'https://ayokerja.vercel.app/, https://preview-ayokerja.vercel.app ';
+      '"https://ayokerja.vercel.app/", https://preview-ayokerja.vercel.app ';
     expect(getServerConfig().corsOrigins).toEqual([
       'https://ayokerja.vercel.app',
       'https://preview-ayokerja.vercel.app',

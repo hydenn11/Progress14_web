@@ -1,10 +1,15 @@
 export type JwtExpiresIn = `${number}${'s' | 'm' | 'h' | 'd'}`;
 
+function cleanEnvValue(raw?: string): string {
+  if (!raw) return '';
+  return raw.trim().replace(/^['"]|['"]$/g, '').trim();
+}
+
 export function getRequiredEnv(name: string): string {
-  const value = process.env[name]?.trim();
+  const value = cleanEnvValue(process.env[name]);
   if (!value) {
     throw new Error(
-      `Variabel environment wajib "${name}" belum dikonfigurasi. Periksa file .env atau pengaturan environment hosting.`,
+      `Variabel environment wajib "${name}" belum diisi. Cek file .env atau pengaturan environment di dashboard hosting.`,
     );
   }
   return value;
@@ -15,7 +20,7 @@ export function getJwtSecret(): string {
 }
 
 export function getJwtExpiresIn(): JwtExpiresIn {
-  const raw = process.env.JWT_EXPIRES_IN?.trim() || '7d';
+  const raw = cleanEnvValue(process.env.JWT_EXPIRES_IN) || '7d';
   if (!/^\d+[smhd]$/.test(raw)) {
     throw new Error(
       `Format JWT_EXPIRES_IN "${raw}" tidak valid. Gunakan angka diikuti s, m, h, atau d (contoh: 7d, 12h).`,
@@ -25,27 +30,26 @@ export function getJwtExpiresIn(): JwtExpiresIn {
 }
 
 export function getServerConfig() {
-  const rawPort = process.env.PORT?.trim();
+  const rawPort = cleanEnvValue(process.env.PORT);
   const parsedPort = rawPort ? Number(rawPort) : 3000;
   const port =
     Number.isInteger(parsedPort) && parsedPort > 0 && parsedPort <= 65535
       ? parsedPort
       : 3000;
 
-  const host = process.env.HOST?.trim() || '0.0.0.0';
-  const isProduction = process.env.NODE_ENV === 'production';
+  const host = cleanEnvValue(process.env.HOST) || '0.0.0.0';
+  const isProduction = cleanEnvValue(process.env.NODE_ENV) === 'production';
 
-  const rawCors = process.env.CORS_ORIGIN?.trim() || '';
+  const rawCors = cleanEnvValue(process.env.CORS_ORIGIN);
   const parsedOrigins = rawCors
     .split(',')
-    .map((origin) => origin.trim().replace(/\/$/, ''))
+    .map((origin) => cleanEnvValue(origin).replace(/\/$/, ''))
     .filter(Boolean);
 
   let corsOrigins: string[] | boolean;
   if (parsedOrigins.length > 0) {
     corsOrigins = parsedOrigins;
   } else if (isProduction) {
-    // Di production jangan pernah membuka wildcard semua origin bila CORS_ORIGIN lupa diisi
     corsOrigins = false;
   } else {
     corsOrigins = ['http://localhost:5173', 'http://localhost:4173'];
@@ -60,15 +64,15 @@ export function getServerConfig() {
 }
 
 export function getAiConfig() {
-  const rawTimeout = Number(process.env.AI_TIMEOUT_MS);
-  const rawMaxTokens = Number(process.env.AI_MAX_TOKENS);
+  const rawTimeout = Number(cleanEnvValue(process.env.AI_TIMEOUT_MS));
+  const rawMaxTokens = Number(cleanEnvValue(process.env.AI_MAX_TOKENS));
 
   return {
-    apiKey: process.env.GROQ_API_KEY?.trim() || '',
+    apiKey: cleanEnvValue(process.env.GROQ_API_KEY),
     apiUrl:
-      process.env.AI_API_URL?.trim() ||
+      cleanEnvValue(process.env.AI_API_URL) ||
       'https://api.groq.com/openai/v1/chat/completions',
-    model: process.env.AI_MODEL?.trim() || 'openai/gpt-oss-20b',
+    model: cleanEnvValue(process.env.AI_MODEL) || 'openai/gpt-oss-20b',
     timeoutMs:
       Number.isFinite(rawTimeout) && rawTimeout >= 1000 ? rawTimeout : 15_000,
     maxTokens:

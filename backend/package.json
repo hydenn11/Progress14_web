@@ -1,19 +1,25 @@
 {
   "name": "ayokerja-backend",
   "version": "1.0.0",
-  "description": "Backend REST API AYOKERJA - Tugas 10 Pemrograman Web",
+  "description": "Backend REST API AYOKERJA",
   "author": "Luthfi Rezkiansyah Ramadhani",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
-    "build": "nest build",
+    "build": "prisma generate && nest build",
     "deploy": "nest deploy",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
-    "start:prod": "node dist/main",
+    "start:prod": "node dist/main.js",
+    "start:deploy": "prisma migrate deploy && node dist/main.js",
+    "db:migrate": "prisma migrate deploy",
+    "db:seed": "node prisma/seed.js",
     "lint": "oxlint --type-aware src/ test/",
     "test": "vitest run",
     "test:watch": "vitest",
