@@ -1,7 +1,5 @@
 # Laporan Deployment Aplikasi Web Full-Stack (Tugas 14)
 
-**Nama:** Luthfi Rezkiansyah Ramadhani  
-**NIM:** [Isi NIM]  
 **Proyek:** AYOKERJA! (Portal Lowongan Kerja & Rekrutmen + AI Auto-Fill)  
 **Repositori GitHub:** https://github.com/hydenn11/Progress14_web  
 **URL Frontend Publik:** https://ayokerja-web.vercel.app  
