@@ -32,7 +32,7 @@ export default function FormulirPasangLowongan({ companyProfile = {}, onTambahLo
   const [newJobSkills, setNewJobSkills] = useState(['React.js', 'TypeScript', 'Tailwind CSS', 'REST API']);
   const [formError, setFormError] = useState('');
 
-  // State ekstraksi draf AI Auto-Fill (Human-in-the-loop)
+  // State form AI auto-fill
   const [aiInput, setAiInput] = useState('');
   const [isAiLoading, setIsAiLoading] = useState(false);
   const [aiError, setAiError] = useState('');
@@ -280,7 +280,7 @@ export default function FormulirPasangLowongan({ companyProfile = {}, onTambahLo
         </div>
       </div>
 
-      {/* Panel AI Auto-Fill (Draf Human-in-the-loop) */}
+      {/* Panel input teks AI auto-fill */}
       <section
         aria-labelledby="heading-ai-autofill"
         className="bg-[#F0FDFA]/60 rounded-3xl p-6 sm:p-8 border border-[#99F6E4] shadow-sm space-y-4"

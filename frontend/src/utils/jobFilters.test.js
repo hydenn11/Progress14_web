@@ -36,54 +36,33 @@ const sampleJobs = [
 
 describe('filterJobs & matchesProvinceOrCity', () => {
   it('menyaring lowongan berdasarkan kata kunci dan pemetaan kota ke provinsi', () => {
-    // Arrange
-    const filters = { search: 'designer', location: 'Jawa Barat' };
+    const hasil = filterJobs(sampleJobs, { search: 'designer', location: 'Jawa Barat' });
 
-    // Act
-    const hasil = filterJobs(sampleJobs, filters);
-    const cocokScbdKeJakarta = matchesProvinceOrCity('SCBD, Jakarta Selatan', 'Jakarta');
-
-    // Assert
     expect(hasil).toHaveLength(1);
     expect(hasil[0].company).toBe('PT Adobe Systems Indonesia');
-    expect(cocokScbdKeJakarta).toBe(true);
+    expect(matchesProvinceOrCity('SCBD, Jakarta Selatan', 'Jakarta')).toBe(true);
   });
 
-  it('menyembunyikan lowongan yang sudah tutup saat opsi onlyOpen bernilai true', () => {
-    // Arrange
-    const filters = { onlyOpen: true };
+  it('menyembunyikan lowongan yang sudah tutup saat onlyOpen aktif', () => {
+    const hasilTerbuka = filterJobs(sampleJobs, { onlyOpen: true });
 
-    // Act
-    const hasilTerbuka = filterJobs(sampleJobs, filters);
-
-    // Assert
     expect(hasilTerbuka).toHaveLength(2);
     expect(hasilTerbuka.some((job) => job.isClosed)).toBe(false);
   });
 
-  it('mengembalikan array kosong jika tidak ada lowongan yang cocok tanpa mengubah data asli', () => {
-    // Arrange
+  it('mengembalikan array kosong kalau tidak ada yang cocok tanpa mengubah array asli', () => {
     const salinanAwal = [...sampleJobs];
-
-    // Act
     const hasil = filterJobs(sampleJobs, { search: 'Data Scientist', location: 'Bali' });
 
-    // Assert
     expect(hasil).toEqual([]);
     expect(sampleJobs).toEqual(salinanAwal);
   });
 
-  it('menangani input tidak valid atau properti lowongan kosong tanpa error', () => {
-    // Arrange
+  it('tetap aman saat menerima input kosong atau field null', () => {
     const dataTidakLengkap = [null, { id: 99, title: null, company: undefined, location: null }];
 
-    // Act
-    const hasilNull = filterJobs(null, { search: 'cloud' });
-    const hasilObjekRusak = filterJobs(dataTidakLengkap, { search: 'cloud' });
-
-    // Assert
-    expect(hasilNull).toEqual([]);
-    expect(hasilObjekRusak).toEqual([]);
+    expect(filterJobs(null, { search: 'cloud' })).toEqual([]);
+    expect(filterJobs(dataTidakLengkap, { search: 'cloud' })).toEqual([]);
     expect(matchesProvinceOrCity(null, 'Jakarta')).toBe(false);
   });
 });

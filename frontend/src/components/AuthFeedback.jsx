@@ -1,8 +1,5 @@
 import React from 'react';
 
-/**
- * Menampilkan banner feedback (error, success, info) yang aksesibel di dalam form autentikasi.
- */
 export function AuthAlert({ feedback, onDismiss }) {
   if (!feedback?.message) return null;
 

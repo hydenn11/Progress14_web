@@ -108,8 +108,7 @@ describe('AiController HTTP Integration (POST /ai/parse-job)', () => {
     expect(res.status).toBe(400);
   });
 
-  it('membalas 502 Bad Gateway dengan pesan ramah tanpa bocor konfigurasi saat API key dimatikan atau rusak', async () => {
-    // Kasus 1: API key dimatikan (kosong)
+  it('membalas 502 Bad Gateway dengan pesan ramah tanpa bocor konfigurasi saat API key kosong atau salah', async () => {
     process.env.GROQ_API_KEY = '';
     const resMissingKey = await request(app.getHttpServer())
       .post('/ai/parse-job')
@@ -120,7 +119,6 @@ describe('AiController HTTP Integration (POST /ai/parse-job)', () => {
     expect(resMissingKey.body.message).not.toContain('GROQ_API_KEY');
     expect(resMissingKey.body.message).toContain('isi form secara manual');
 
-    // Kasus 2: API key salah/rusak (penyedia AI menolak 401)
     process.env.GROQ_API_KEY = 'gsk_invalid_corrupted_key';
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(JSON.stringify({ error: { message: 'Invalid API Key' } }), {

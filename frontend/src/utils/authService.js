@@ -38,9 +38,6 @@ function mapPerusahaanUser(user, accessToken) {
   };
 }
 
-/**
- * Login pelamar ke endpoint POST /auth/login dan simpan JWT token.
- */
 export async function authenticatePelamar(identifier, passwordInput) {
   const cleanIdentifier = String(identifier || '').trim().toLowerCase();
   const password = String(passwordInput || '');
@@ -66,9 +63,6 @@ export async function authenticatePelamar(identifier, passwordInput) {
   return mapPelamarUser(user, accessToken);
 }
 
-/**
- * Registrasi akun pelamar baru ke endpoint POST /auth/register.
- */
 export async function registerPelamarAccount({ username, fullName, email, passwordInput }) {
   const cleanUsername = String(username || '').trim().toLowerCase();
   const cleanFullName = String(fullName || '').trim();
@@ -104,9 +98,6 @@ export async function registerPelamarAccount({ username, fullName, email, passwo
   return mapPelamarUser(user, accessToken);
 }
 
-/**
- * Login perusahaan ke endpoint POST /auth/login dan simpan JWT token.
- */
 export async function authenticatePerusahaan(emailInput, passwordInput) {
   const email = String(emailInput || '').trim().toLowerCase();
   const password = String(passwordInput || '');
@@ -132,9 +123,6 @@ export async function authenticatePerusahaan(emailInput, passwordInput) {
   return mapPerusahaanUser(user, accessToken);
 }
 
-/**
- * Registrasi akun perusahaan baru ke endpoint POST /auth/register.
- */
 export async function registerPerusahaanAccount({ companyName, industry, phone, email, passwordInput }) {
   const cleanName = String(companyName || '').trim();
   const cleanEmail = String(email || '').trim().toLowerCase();
@@ -169,9 +157,6 @@ export async function registerPerusahaanAccount({ companyName, industry, phone, 
   return mapPerusahaanUser(user, accessToken);
 }
 
-/**
- * Mengambil profil user aktif dari GET /auth/me berdasarkan JWT token tersimpan.
- */
 export async function fetchCurrentUserProfile() {
   const res = await apiRequest('/auth/me');
   return res?.data || null;
