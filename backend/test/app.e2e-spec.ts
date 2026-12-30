@@ -7,7 +7,7 @@ import { AppModule } from '../src/app.module.js';
 import { setupApp } from '../src/app.setup.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 
-describe('AppController & CORS (e2e)', () => {
+describe('AppController, Swagger & CORS (e2e)', () => {
   let app: INestApplication<App>;
   const originalEnv = { ...process.env };
 
@@ -50,6 +50,30 @@ describe('AppController & CORS (e2e)', () => {
     const res = await request(app.getHttpServer()).get('/health').expect(200);
     expect(res.body.status).toBe('ok');
     expect(res.body.database).toBe('connected');
+  });
+
+  it('GET /docs dan /docs-json menyediakan dokumentasi OpenAPI', async () => {
+    const uiRes = await request(app.getHttpServer()).get('/docs').expect(200);
+    expect(uiRes.text).toContain('AYOKERJA API Docs');
+
+    const jsonRes = await request(app.getHttpServer())
+      .get('/docs-json')
+      .expect(200);
+    expect(jsonRes.body.openapi).toMatch(/^3\./);
+    expect(jsonRes.body.paths['/jobs']).toBeDefined();
+    expect(jsonRes.body.paths['/auth/login']).toBeDefined();
+    expect(jsonRes.body.paths['/ai/parse-job']).toBeDefined();
+  });
+
+  it('POST /jobs menolak request tanpa token JWT dengan status 401', async () => {
+    await request(app.getHttpServer())
+      .post('/jobs')
+      .send({
+        title: 'Backend Dev',
+        company: 'PT Tes',
+        location: 'Jakarta',
+      })
+      .expect(401);
   });
 
   it('mengizinkan request CORS dari origin frontend yang terdaftar', async () => {

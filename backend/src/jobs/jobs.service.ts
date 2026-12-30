@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateJobDto } from './dto/create-job.dto.js';
 import { UpdateJobDto } from './dto/update-job.dto.js';
@@ -55,7 +59,7 @@ export class JobsService {
     };
   }
 
-  async create(createJobDto: CreateJobDto) {
+  async create(createJobDto: CreateJobDto, companyId?: number | null) {
     const newJob = await this.prisma.job.create({
       data: {
         title: createJobDto.title,
@@ -63,13 +67,15 @@ export class JobsService {
         logo: createJobDto.logo || '/assets/logo.png',
         location: createJobDto.location,
         categoryKey: createJobDto.categoryKey || 'General',
-        categoryLabel: createJobDto.categoryLabel || createJobDto.categoryKey || 'General',
+        categoryLabel:
+          createJobDto.categoryLabel || createJobDto.categoryKey || 'General',
         type: createJobDto.type || 'Full-time',
         salary: createJobDto.salary || 'Kompetitif',
         description: createJobDto.description || '-',
         applicants: createJobDto.applicants || '0 Pelamar',
         deadline: createJobDto.deadline || '31 Des 2026',
         isClosed: createJobDto.isClosed ?? false,
+        companyId: companyId ?? null,
       },
     });
 
@@ -80,8 +86,22 @@ export class JobsService {
     };
   }
 
-  async update(id: number, updateJobDto: UpdateJobDto) {
-    await this.findOne(id);
+  async update(
+    id: number,
+    updateJobDto: UpdateJobDto,
+    companyId?: number | null,
+  ) {
+    const { data: existing } = await this.findOne(id);
+
+    if (
+      companyId &&
+      existing.companyId !== null &&
+      existing.companyId !== companyId
+    ) {
+      throw new ForbiddenException(
+        'Anda tidak berhak mengubah lowongan milik perusahaan lain',
+      );
+    }
 
     const updatedJob = await this.prisma.job.update({
       where: { id },
@@ -95,8 +115,18 @@ export class JobsService {
     };
   }
 
-  async remove(id: number) {
-    await this.findOne(id);
+  async remove(id: number, companyId?: number | null) {
+    const { data: existing } = await this.findOne(id);
+
+    if (
+      companyId &&
+      existing.companyId !== null &&
+      existing.companyId !== companyId
+    ) {
+      throw new ForbiddenException(
+        'Anda tidak berhak menghapus lowongan milik perusahaan lain',
+      );
+    }
 
     const deletedJob = await this.prisma.job.delete({
       where: { id },

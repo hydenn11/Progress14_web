@@ -10,6 +10,12 @@ import {
   ParseIntPipe,
   UseGuards,
 } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { ApplicationStage, Role } from '@prisma/client';
 import { ApplicationsService } from './applications.service.js';
 import { CreateApplicationDto } from './dto/create-application.dto.js';
@@ -22,6 +28,8 @@ import {
   type AuthUserPayload,
 } from '../auth/decorators/current-user.decorator.js';
 
+@ApiTags('Applications')
+@ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('applications')
 export class ApplicationsController {
@@ -29,6 +37,7 @@ export class ApplicationsController {
 
   @Roles(Role.PELAMAR)
   @Post()
+  @ApiOperation({ summary: 'Kirim lamaran kerja baru (khusus Pelamar)' })
   apply(
     @CurrentUser() user: AuthUserPayload,
     @Body() dto: CreateApplicationDto,
@@ -38,12 +47,14 @@ export class ApplicationsController {
 
   @Roles(Role.PELAMAR)
   @Get('me')
+  @ApiOperation({ summary: 'Riwayat lamaran milik pelamar yang login' })
   findMyApplications(@CurrentUser() user: AuthUserPayload) {
     return this.applicationsService.findMyApplications(user.userId);
   }
 
   @Roles(Role.PELAMAR)
   @Delete(':id')
+  @ApiOperation({ summary: 'Batalkan lamaran kerja (khusus Pelamar)' })
   withdraw(
     @CurrentUser() user: AuthUserPayload,
     @Param('id', ParseIntPipe) id: number,
@@ -53,6 +64,9 @@ export class ApplicationsController {
 
   @Roles(Role.PERUSAHAAN)
   @Get('company')
+  @ApiOperation({ summary: 'Daftar pelamar yang masuk ke perusahaan' })
+  @ApiQuery({ name: 'jobId', required: false })
+  @ApiQuery({ name: 'stage', required: false, enum: ApplicationStage })
   findForCompany(
     @CurrentUser() user: AuthUserPayload,
     @Query('jobId') jobId?: string,
@@ -68,6 +82,7 @@ export class ApplicationsController {
 
   @Roles(Role.PERUSAHAAN)
   @Patch(':id/stage')
+  @ApiOperation({ summary: 'Ubah tahap seleksi kandidat (khusus Perusahaan)' })
   updateStage(
     @CurrentUser() user: AuthUserPayload,
     @Param('id', ParseIntPipe) id: number,

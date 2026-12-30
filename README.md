@@ -6,6 +6,7 @@ Repositori pengerjaan Tugas 14 Pemrograman Web untuk deployment aplikasi portal 
 
 - **Frontend (Vercel):** https://ayokerja-web.vercel.app
 - **Backend REST API (Vercel Serverless):** https://ayokerja-api.vercel.app
+- **Swagger OpenAPI Docs:** https://ayokerja-api.vercel.app/docs
 - **Healthcheck Endpoint:** https://ayokerja-api.vercel.app/health
 - **Laporan Deployment:** [docs/laporan_tugas14.md](docs/laporan_tugas14.md)
 

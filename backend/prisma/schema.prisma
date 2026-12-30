@@ -1,6 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -79,6 +76,9 @@ model Job {
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
+  @@index([categoryKey, type])
+  @@index([isClosed])
+  @@index([companyId])
   @@map("jobs")
 }
 
@@ -99,6 +99,8 @@ model Application {
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
 
+  @@index([userId])
+  @@index([jobId, stage])
   @@unique([jobId, userId])
   @@map("applications")
 }

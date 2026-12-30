@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { JobsService } from './jobs.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -30,7 +30,7 @@ describe('JobsService', () => {
     service = new JobsService(prismaMock as unknown as PrismaService);
   });
 
-  it('should return all jobs with total count', async () => {
+  it('mengembalikan daftar lowongan beserta total data', async () => {
     const mockJobs = [{ id: 1, title: 'Frontend Developer', company: 'AYOKERJA' }];
     prismaMock.job.findMany.mockResolvedValue(mockJobs);
 
@@ -42,28 +42,49 @@ describe('JobsService', () => {
     expect(prismaMock.job.findMany).toHaveBeenCalledTimes(1);
   });
 
-  it('should throw NotFoundException when job ID is not found', async () => {
+  it('melempar NotFoundException kalau ID lowongan tidak ditemukan', async () => {
     prismaMock.job.findUnique.mockResolvedValue(null);
 
     await expect(service.findOne(999)).rejects.toThrow(NotFoundException);
   });
 
-  it('should create a new job with default fields', async () => {
-    const created = { id: 1, title: 'Backend Dev', company: 'PT Maju', location: 'Jakarta' };
-    prismaMock.job.create.mockResolvedValue(created);
-
-    const result = await service.create({
+  it('membuat lowongan baru lengkap dengan relasi companyId', async () => {
+    const created = {
+      id: 1,
       title: 'Backend Dev',
       company: 'PT Maju',
       location: 'Jakarta',
-    });
+      companyId: 3,
+    };
+    prismaMock.job.create.mockResolvedValue(created);
+
+    const result = await service.create(
+      {
+        title: 'Backend Dev',
+        company: 'PT Maju',
+        location: 'Jakarta',
+      },
+      3,
+    );
 
     expect(result.statusCode).toBe(201);
     expect(result.data).toEqual(created);
     expect(prismaMock.job.create).toHaveBeenCalledTimes(1);
   });
 
-  it('should return job statistics', async () => {
+  it('menolak perubahan lowongan milik perusahaan lain dengan ForbiddenException', async () => {
+    prismaMock.job.findUnique.mockResolvedValue({
+      id: 5,
+      title: 'Cloud Architect',
+      companyId: 1,
+    });
+
+    await expect(
+      service.update(5, { isClosed: true }, 99),
+    ).rejects.toThrow(ForbiddenException);
+  });
+
+  it('mengembalikan ringkasan jumlah lowongan aktif dan tutup', async () => {
     prismaMock.job.count
       .mockResolvedValueOnce(10)
       .mockResolvedValueOnce(7)
