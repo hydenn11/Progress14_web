@@ -5,7 +5,53 @@ import {
   authenticatePelamar,
   registerPelamarAccount,
 } from '../utils/authService';
-import { AuthAlert } from '../components/AuthFeedback';
+import { AuthAlert, AuthDialogModal } from '../components/AuthFeedback';
+
+function FieldError({ message }) {
+  if (!message) return null;
+  return (
+    <p role="alert" className="mt-1 text-[11px] font-medium text-rose-600">
+      {message}
+    </p>
+  );
+}
+
+function resolveLoginErrorDialog(err) {
+  const raw = (err?.message || '').toLowerCase();
+
+  if (
+    raw.includes('password') ||
+    raw.includes('sandi') ||
+    raw.includes('credential')
+  ) {
+    return {
+      title: 'Kata Sandi Salah',
+      message:
+        'Kata sandi yang Anda masukkan tidak sesuai. Periksa kembali huruf besar/kecil lalu coba lagi.',
+    };
+  }
+
+  if (
+    raw.includes('username') ||
+    raw.includes('email') ||
+    raw.includes('tidak ditemukan') ||
+    raw.includes('not found') ||
+    raw.includes('terdaftar')
+  ) {
+    return {
+      title: 'Username atau Email Salah',
+      message:
+        'Akun dengan alamat email atau username tersebut tidak ditemukan. Pastikan penulisan benar atau daftar akun baru.',
+    };
+  }
+
+  return {
+    title: 'Login Gagal',
+    message:
+      err?.message ||
+      'Username/email atau kata sandi salah. Silakan periksa kembali data masuk Anda.',
+  };
+}
 
 export default function LoginPelamar() {
   const [searchParams] = useSearchParams();
@@ -16,8 +62,17 @@ export default function LoginPelamar() {
   const [loginPassword, setLoginPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
+  const [loginErrors, setLoginErrors] = useState({});
+  const [regErrors, setRegErrors] = useState({});
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [feedback, setFeedback] = useState(null);
+  const [authDialog, setAuthDialog] = useState({
+    open: false,
+    type: 'error',
+    title: '',
+    message: '',
+  });
 
   useEffect(() => {
     const tabParam = searchParams.get('tab');
@@ -38,21 +93,65 @@ export default function LoginPelamar() {
   const handleTabSwitch = (tab) => {
     setActiveTab(tab);
     setFeedback(null);
+    setLoginErrors({});
+    setRegErrors({});
+  };
+
+  const validateLoginForm = () => {
+    const errors = {};
+    if (!loginEmail.trim()) {
+      errors.loginEmail = '*bagian ini perlu di isi alamat email atau username';
+    }
+    if (!loginPassword.trim()) {
+      errors.loginPassword = '*bagian ini perlu di isi kata sandi';
+    }
+    setLoginErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const validateRegisterForm = () => {
+    const errors = {};
+    if (!regUsername.trim()) {
+      errors.regUsername = '*bagian ini perlu di isi username pelamar';
+    }
+    if (!regFullName.trim()) {
+      errors.regFullName = '*bagian ini perlu di isi nama lengkap sesuai KTP';
+    }
+    if (!regEmail.trim()) {
+      errors.regEmail = '*bagian ini perlu di isi alamat email aktif';
+    }
+    if (!regPassword.trim()) {
+      errors.regPassword = '*bagian ini perlu di isi kata sandi baru';
+    } else if (regPassword.length < 6) {
+      errors.regPassword = '*bagian ini perlu di isi kata sandi baru minimal 6 karakter';
+    }
+    setRegErrors(errors);
+    return Object.keys(errors).length === 0;
   };
 
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
     setFeedback(null);
+
+    if (!validateLoginForm()) return;
+
     setIsSubmitting(true);
 
     try {
-      const account = await authenticatePelamar(loginEmail, loginPassword);
+      const account = await authenticatePelamar(loginEmail.trim(), loginPassword);
       loginPelamar(account);
       navigate('/profile');
     } catch (err) {
+      const dialogInfo = resolveLoginErrorDialog(err);
       setFeedback({
         type: 'error',
-        message: err.message || 'Gagal memverifikasi akun pelamar. Silakan coba lagi.',
+        message: dialogInfo.message,
+      });
+      setAuthDialog({
+        open: true,
+        type: 'error',
+        title: dialogInfo.title,
+        message: dialogInfo.message,
       });
     } finally {
       setIsSubmitting(false);
@@ -62,13 +161,16 @@ export default function LoginPelamar() {
   const handleRegisterSubmit = async (e) => {
     e.preventDefault();
     setFeedback(null);
+
+    if (!validateRegisterForm()) return;
+
     setIsSubmitting(true);
 
     try {
       const userData = await registerPelamarAccount({
-        username: regUsername,
-        fullName: regFullName,
-        email: regEmail,
+        username: regUsername.trim(),
+        fullName: regFullName.trim(),
+        email: regEmail.trim(),
         passwordInput: regPassword,
       });
 
@@ -78,6 +180,7 @@ export default function LoginPelamar() {
       setRegFullName('');
       setRegEmail('');
       setRegPassword('');
+      setRegErrors({});
       setActiveTab('login');
       setFeedback({
         type: 'success',
@@ -95,6 +198,11 @@ export default function LoginPelamar() {
 
   return (
     <div className="bg-[#F8FAFC] text-[#0F172A] font-sans antialiased min-h-screen flex flex-col justify-between">
+      <AuthDialogModal
+        dialog={authDialog}
+        onClose={() => setAuthDialog((prev) => ({ ...prev, open: false }))}
+      />
+
       <header className="w-full bg-gradient-to-r from-[#00193F] to-[#16B3A3] py-4 px-4 shadow-sm">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2.5">
@@ -110,7 +218,7 @@ export default function LoginPelamar() {
       <main className="flex-grow flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-md bg-white rounded-3xl p-8 border border-slate-200/80 shadow-xl">
           <div className="text-center mb-6">
-            <h1 className="text-2xl font-extrabold text-[#00193F]">
+            <h1 className="text-2xl font-bold text-[#00193F]">
               {activeTab === 'login' ? 'Masuk Akun Pelamar' : 'Daftar Akun Pelamar Baru'}
             </h1>
             <p className="text-xs text-slate-500 mt-1">
@@ -144,18 +252,27 @@ export default function LoginPelamar() {
           <AuthAlert feedback={feedback} onDismiss={() => setFeedback(null)} />
 
           {activeTab === 'login' && (
-            <form onSubmit={(e) => { void handleLoginSubmit(e); }} className="space-y-4">
+            <form noValidate onSubmit={(e) => { void handleLoginSubmit(e); }} className="space-y-4">
               <div>
                 <label htmlFor="loginEmailPelamar" className="block text-xs font-bold text-slate-700 mb-1.5">Alamat Email atau Username</label>
                 <input
                   id="loginEmailPelamar"
                   type="text"
-                  required
                   value={loginEmail}
-                  onChange={(e) => setLoginEmail(e.target.value)}
+                  onChange={(e) => {
+                    setLoginEmail(e.target.value);
+                    if (loginErrors.loginEmail) {
+                      setLoginErrors((prev) => ({ ...prev, loginEmail: '' }));
+                    }
+                  }}
                   placeholder="nama@email.com atau username"
-                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#16B3A3]/20 focus:border-[#16B3A3] transition-all placeholder:text-slate-400"
+                  className={`w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border focus:outline-none focus:ring-2 transition-all placeholder:text-slate-400 ${
+                    loginErrors.loginEmail
+                      ? 'border-rose-400 focus:ring-rose-500/20 focus:border-rose-500'
+                      : 'border-slate-200 focus:ring-[#16B3A3]/20 focus:border-[#16B3A3]'
+                  }`}
                 />
+                <FieldError message={loginErrors.loginEmail} />
               </div>
 
               <div>
@@ -178,11 +295,19 @@ export default function LoginPelamar() {
                   <input
                     id="loginPasswordPelamar"
                     type={showPassword ? 'text' : 'password'}
-                    required
                     value={loginPassword}
-                    onChange={(e) => setLoginPassword(e.target.value)}
+                    onChange={(e) => {
+                      setLoginPassword(e.target.value);
+                      if (loginErrors.loginPassword) {
+                        setLoginErrors((prev) => ({ ...prev, loginPassword: '' }));
+                      }
+                    }}
                     placeholder="••••••••"
-                    className="w-full pl-3.5 pr-10 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#16B3A3]/20 focus:border-[#16B3A3] transition-all"
+                    className={`w-full pl-3.5 pr-10 py-2.5 text-xs sm:text-sm rounded-xl border focus:outline-none focus:ring-2 transition-all ${
+                      loginErrors.loginPassword
+                        ? 'border-rose-400 focus:ring-rose-500/20 focus:border-rose-500'
+                        : 'border-slate-200 focus:ring-[#16B3A3]/20 focus:border-[#16B3A3]'
+                    }`}
                   />
                   <button
                     type="button"
@@ -193,6 +318,7 @@ export default function LoginPelamar() {
                     <i className={`fa-regular ${showPassword ? 'fa-eye-slash' : 'fa-eye'} text-xs`}></i>
                   </button>
                 </div>
+                <FieldError message={loginErrors.loginPassword} />
               </div>
 
               <div className="flex items-center justify-between text-xs pt-1">
@@ -214,18 +340,27 @@ export default function LoginPelamar() {
           )}
 
           {activeTab === 'register' && (
-            <form onSubmit={(e) => { void handleRegisterSubmit(e); }} className="space-y-3.5">
+            <form noValidate onSubmit={(e) => { void handleRegisterSubmit(e); }} className="space-y-3.5">
               <div>
                 <label htmlFor="regUsernamePelamar" className="block text-xs font-bold text-slate-700 mb-1.5">Username Pelamar *</label>
                 <input
                   id="regUsernamePelamar"
                   type="text"
-                  required
                   value={regUsername}
-                  onChange={(e) => setRegUsername(e.target.value)}
+                  onChange={(e) => {
+                    setRegUsername(e.target.value);
+                    if (regErrors.regUsername) {
+                      setRegErrors((prev) => ({ ...prev, regUsername: '' }));
+                    }
+                  }}
                   placeholder="contoh: daniramadh47"
-                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#16B3A3]/20 focus:border-[#16B3A3] transition-all"
+                  className={`w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border focus:outline-none focus:ring-2 transition-all ${
+                    regErrors.regUsername
+                      ? 'border-rose-400 focus:ring-rose-500/20 focus:border-rose-500'
+                      : 'border-slate-200 focus:ring-[#16B3A3]/20 focus:border-[#16B3A3]'
+                  }`}
                 />
+                <FieldError message={regErrors.regUsername} />
               </div>
 
               <div>
@@ -233,12 +368,21 @@ export default function LoginPelamar() {
                 <input
                   id="regFullNamePelamar"
                   type="text"
-                  required
                   value={regFullName}
-                  onChange={(e) => setRegFullName(e.target.value)}
+                  onChange={(e) => {
+                    setRegFullName(e.target.value);
+                    if (regErrors.regFullName) {
+                      setRegErrors((prev) => ({ ...prev, regFullName: '' }));
+                    }
+                  }}
                   placeholder="Luthfi Ramadhan"
-                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#16B3A3]/20 focus:border-[#16B3A3] transition-all"
+                  className={`w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border focus:outline-none focus:ring-2 transition-all ${
+                    regErrors.regFullName
+                      ? 'border-rose-400 focus:ring-rose-500/20 focus:border-rose-500'
+                      : 'border-slate-200 focus:ring-[#16B3A3]/20 focus:border-[#16B3A3]'
+                  }`}
                 />
+                <FieldError message={regErrors.regFullName} />
               </div>
 
               <div>
@@ -246,12 +390,21 @@ export default function LoginPelamar() {
                 <input
                   id="regEmailPelamar"
                   type="email"
-                  required
                   value={regEmail}
-                  onChange={(e) => setRegEmail(e.target.value)}
+                  onChange={(e) => {
+                    setRegEmail(e.target.value);
+                    if (regErrors.regEmail) {
+                      setRegErrors((prev) => ({ ...prev, regEmail: '' }));
+                    }
+                  }}
                   placeholder="nama@email.com"
-                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#16B3A3]/20 focus:border-[#16B3A3] transition-all"
+                  className={`w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border focus:outline-none focus:ring-2 transition-all ${
+                    regErrors.regEmail
+                      ? 'border-rose-400 focus:ring-rose-500/20 focus:border-rose-500'
+                      : 'border-slate-200 focus:ring-[#16B3A3]/20 focus:border-[#16B3A3]'
+                  }`}
                 />
+                <FieldError message={regErrors.regEmail} />
               </div>
 
               <div>
@@ -259,13 +412,22 @@ export default function LoginPelamar() {
                 <input
                   id="regPasswordPelamar"
                   type="password"
-                  required
                   minLength={6}
                   value={regPassword}
-                  onChange={(e) => setRegPassword(e.target.value)}
+                  onChange={(e) => {
+                    setRegPassword(e.target.value);
+                    if (regErrors.regPassword) {
+                      setRegErrors((prev) => ({ ...prev, regPassword: '' }));
+                    }
+                  }}
                   placeholder="Min. 6 karakter"
-                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#16B3A3]/20 focus:border-[#16B3A3] transition-all"
+                  className={`w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border focus:outline-none focus:ring-2 transition-all ${
+                    regErrors.regPassword
+                      ? 'border-rose-400 focus:ring-rose-500/20 focus:border-rose-500'
+                      : 'border-slate-200 focus:ring-[#16B3A3]/20 focus:border-[#16B3A3]'
+                  }`}
                 />
+                <FieldError message={regErrors.regPassword} />
               </div>
 
               <div className="text-[11px] text-slate-500 pt-1 leading-relaxed">
@@ -299,7 +461,7 @@ export default function LoginPelamar() {
         </div>
       </main>
 
-      <footer className="bg-[#00193F] text-slate-400 py-4 text-center text-xs border-t border-white/10">
+      <footer className="bg-[#00193F] text-white py-4 text-center text-xs border-t border-white/10">
         &copy; 2026 AYOKERJA!. Portal Karir &amp; Rekrutmen Terpadu Indonesia.
       </footer>
     </div>
